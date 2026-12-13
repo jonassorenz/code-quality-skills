@@ -1,6 +1,6 @@
 ---
 name: bug-hunter
-description: Runtime QA for live apps using computer-use or browser automation. Use for bug hunts, app testing, QA, regression sweeps, onboarding/settings flow checks, screenshots, repro steps, and severity reports. Drives the app UI; use production-gap-auditor for code audits.
+description: Explore a running app through the UI for usability defects, regressions and reproducible bugs. Use for browser or device QA and screenshots.
 ---
 
 # Bug Hunter
@@ -340,7 +340,7 @@ to force-quit and reopen the app to create another one."
 
 ## Related skills
 
-- **production-gap-auditor** — code-side audit for bugs unit tests miss. Complement this skill
-  with that one to cross-reference UI findings against their likely source files.
+- **feature-gap-auditor** — verify a single workflow across source and runtime.
+- **production-gap-auditor** — assess release risk across independent journeys.
 - **systematic-debugging** — once this skill surfaces a bug, use systematic-debugging to drive
   it to root cause.

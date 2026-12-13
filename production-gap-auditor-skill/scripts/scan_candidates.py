@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import stat
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional, Pattern
@@ -24,6 +27,7 @@ EXCLUDED_DIRS = {
     ".svn",
     ".turbo",
     ".venv",
+    ".worktrees",
     "__pycache__",
     "build",
     "coverage",
@@ -203,6 +207,11 @@ def parse_args() -> argparse.Namespace:
         help="Include test, fixture, mock, and snapshot paths",
     )
     parser.add_argument(
+        "--include-excerpts",
+        action="store_true",
+        help="Include source lines with best-effort credential redaction",
+    )
+    parser.add_argument(
         "--max-per-rule",
         type=int,
         default=100,
@@ -211,10 +220,9 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def is_test_path(path: Path) -> bool:
-    lower_parts = {part.lower() for part in path.parts}
-    lower_name = path.name.lower()
-    return bool(lower_parts & TEST_DIRS) or any(
+def is_test_file(name: str) -> bool:
+    lower_name = name.lower()
+    return any(
         marker in lower_name
         for marker in (".test.", ".tests.", ".spec.", "_test.", "_spec.")
     )
@@ -224,38 +232,56 @@ def is_source_file(path: Path) -> bool:
     return path.name in SOURCE_NAMES or path.suffix.lower() in SOURCE_SUFFIXES
 
 
-def iter_source_files(root: Path, include_tests: bool) -> Iterable[Path]:
-    for path in sorted(root.rglob("*"), key=lambda item: item.as_posix()):
-        if not path.is_file():
+def iter_source_files(root: Path, include_tests: bool, skipped: Counter[str]) -> Iterable[Path]:
+    def on_error(_: OSError) -> None:
+        skipped["unreadable"] += 1
+
+    excluded = EXCLUDED_DIRS if include_tests else EXCLUDED_DIRS | TEST_DIRS
+    for directory, dirs, files in os.walk(root, onerror=on_error):
+        folder = Path(directory)
+        if folder != root and (".git" in files or ".git" in dirs):
+            skipped["nested-repository"] += 1
+            dirs.clear()
             continue
-        relative = path.relative_to(root)
-        lower_parts = {part.lower() for part in relative.parts[:-1]}
-        if lower_parts & EXCLUDED_DIRS:
-            continue
-        if not include_tests and is_test_path(relative):
-            continue
-        if not is_source_file(path):
-            continue
-        try:
-            if path.stat().st_size > MAX_FILE_BYTES:
+        descend = []
+        for name in dirs:
+            if name.lower() in excluded:
+                skipped["excluded-directory"] += 1
+            elif (folder / name).is_symlink():
+                skipped["symlink"] += 1
+            else:
+                descend.append(name)
+        dirs[:] = descend
+        for name in files:
+            path = folder / name
+            if not is_source_file(path):
                 continue
-        except OSError:
-            continue
-        yield path
+            if not include_tests and is_test_file(name):
+                skipped["test-file"] += 1
+                continue
+            yield path
 
 
-def read_text(path: Path) -> Optional[str]:
+def read_text(path: Path, skipped: Counter[str]) -> Optional[str]:
     try:
+        info = path.lstat()
+        if stat.S_ISLNK(info.st_mode):
+            skipped["symlink"] += 1
+            return None
+        if not stat.S_ISREG(info.st_mode):
+            skipped["non-regular"] += 1
+            return None
+        if info.st_size > MAX_FILE_BYTES:
+            skipped["oversized"] += 1
+            return None
         data = path.read_bytes()
     except OSError:
+        skipped["unreadable"] += 1
         return None
     if b"\x00" in data:
+        skipped["binary"] += 1
         return None
     return data.decode("utf-8", errors="replace")
-
-
-def line_number(text: str, offset: int) -> int:
-    return text.count("\n", 0, offset) + 1
 
 
 def safe_excerpt(text: str, offset: int) -> str:
@@ -271,30 +297,36 @@ def safe_excerpt(text: str, offset: int) -> str:
     return excerpt
 
 
-def scan(root: Path, include_tests: bool, max_per_rule: int) -> list[dict[str, object]]:
+def scan(
+    root: Path, include_tests: bool, max_per_rule: int, include_excerpts: bool = False
+) -> list[dict[str, object]]:
     counts = {rule.identifier: 0 for rule in RULES}
+    truncated: set[str] = set()
+    skipped: Counter[str] = Counter()
     candidates: list[dict[str, object]] = []
-    seen: set[tuple[str, str, int]] = set()
     scanner_path = Path(__file__).resolve()
 
-    for path in iter_source_files(root, include_tests):
-        if path.resolve() == scanner_path:
+    for path in sorted(iter_source_files(root, include_tests, skipped), key=Path.as_posix):
+        if path == scanner_path:
             continue
-        text = read_text(path)
+        text = read_text(path, skipped)
         if text is None:
             continue
         relative = path.relative_to(root).as_posix()
         for rule in RULES:
-            if counts[rule.identifier] >= max_per_rule:
+            if rule.identifier in truncated:
                 continue
+            offset, candidate_line = 0, 1
             for match in rule.pattern.finditer(text):
-                if counts[rule.identifier] >= max_per_rule:
-                    break
-                candidate_line = line_number(text, match.start())
-                key = (rule.identifier, relative, candidate_line)
-                if key in seen:
+                newlines = text.count("\n", offset, match.start())
+                first_match = offset == 0
+                offset = match.start() + 1
+                if not first_match and not newlines:
                     continue
-                seen.add(key)
+                candidate_line += newlines
+                if counts[rule.identifier] >= max_per_rule:
+                    truncated.add(rule.identifier)
+                    break
                 candidates.append(
                     {
                         "evidence": "E0",
@@ -302,10 +334,15 @@ def scan(root: Path, include_tests: bool, max_per_rule: int) -> list[dict[str, o
                         "rule": rule.identifier,
                         "path": relative,
                         "line": candidate_line,
-                        "excerpt": safe_excerpt(text, match.start()),
+                        "excerpt": safe_excerpt(text, match.start()) if include_excerpts else "",
                     }
                 )
                 counts[rule.identifier] += 1
+
+    if truncated:
+        print(f"truncated at {max_per_rule} per rule:", *sorted(truncated), file=sys.stderr)
+    if skipped:
+        print("skipped:", *(f"{k}={v}" for k, v in sorted(skipped.items())), file=sys.stderr)
 
     return sorted(
         candidates,
@@ -327,21 +364,25 @@ def emit(candidates: list[dict[str, object]], output_format: str) -> None:
     for candidate in candidates:
         print(
             f"{candidate['path']}:{candidate['line']} "
-            f"[{candidate['category']}/{candidate['rule']}] {candidate['excerpt']}"
+            f"[{candidate['category']}/{candidate['rule']}] {candidate['excerpt']}".rstrip()
         )
     print(f"candidate_count={len(candidates)}")
 
 
 def main() -> int:
     args = parse_args()
-    root = Path(args.root).expanduser().resolve()
+    root = Path(args.root).expanduser()
+    if root.is_symlink():
+        print("error: specify the target directory instead of a symlink", file=sys.stderr)
+        return 2
+    root = root.resolve()
     if not root.is_dir():
         print(f"error: scan root is not a directory: {root}", file=sys.stderr)
         return 2
     if args.max_per_rule < 1:
         print("error: --max-per-rule must be at least 1", file=sys.stderr)
         return 2
-    emit(scan(root, args.include_tests, args.max_per_rule), args.format)
+    emit(scan(root, args.include_tests, args.max_per_rule, args.include_excerpts), args.format)
     return 0
 
 

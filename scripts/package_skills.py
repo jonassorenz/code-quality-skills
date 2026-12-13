@@ -9,8 +9,10 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = {
+    "bug-hunter": REPO_ROOT / "bug-hunter-skill",
     "feature-gap-auditor": REPO_ROOT / "feature-gap-auditor-skill",
     "production-gap-auditor": REPO_ROOT / "production-gap-auditor-skill",
+    "whats-wrong": REPO_ROOT / "whats-wrong-skills",
 }
 INCLUDED_ROOTS = {"SKILL.md", "agents", "references", "scripts"}
 FIXED_TIMESTAMP = (2020, 1, 1, 0, 0, 0)

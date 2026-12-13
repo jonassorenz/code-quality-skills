@@ -1,20 +1,26 @@
 # Candidate Search Patterns
 
-Use searches only to generate `E0` candidates. Trace reachability and user impact before reporting
-anything.
-
-Prefer the deterministic scanner:
+Use the scanner when a sweep would add coverage to the selected journeys. Choose the smallest
+relevant source directory. Treat each match as an `E0` lead until you trace reachability and impact.
 
 ```bash
-python3 <skill-dir>/scripts/scan_candidates.py <repo-root> --format text
+python3 <skill-dir>/scripts/scan_candidates.py <source-directory> --format text
 ```
 
-It excludes dependency, generated, build, fixture, snapshot, and test trees by default. Pass
-`--include-tests` only when auditing test semantics.
+Read stderr for skipped inputs and truncated rules. The scanner keeps the first 100 distinct
+locations per rule in path order. Narrow the directory or raise `--max-per-rule` where omitted
+matches could affect coverage. A quiet scan cannot establish readiness.
+
+- The scanner prunes common dependency, build and generated trees, nested repositories and symlinks.
+  It skips binary files and files over 2 MiB. Use `--include-tests` for fixtures, tests and snapshots.
+- `--format jsonl` emits one candidate per line with an empty `excerpt` by default.
+  `--include-excerpts` includes source text with best-effort credential redaction.
+  Inspect sensitive files locally and keep raw text out of reports.
 
 ## Safe fallback searches
 
-Use `rg` with explicit file scopes and exclusions. These commands avoid unsupported lookarounds.
+Use scoped `rg` searches when a specific hypothesis suggests a pattern. Use `-l` for paths alone
+where source lines might contain sensitive values.
 
 ```bash
 rg -n -U --pcre2 'catch\s*\([^)]*\)\s*\{\s*\}|\.catch\s*\(\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)' src app lib server
@@ -57,7 +63,7 @@ rg -n 'TODO|FIXME|panic\("not implemented"\)|_\s*=\s*[^=]' --glob '*.go'
 rg -n 'go func|defer |context\.WithTimeout|BeginTx|Rollback|Commit' --glob '*.go'
 ```
 
-Never infer an ignored error from proximity alone; read the containing statement and control flow.
+Read the containing statement and control flow before inferring an ignored error.
 
 ### Rust
 
@@ -89,5 +95,5 @@ rg -n 'ON DELETE|FOREIGN KEY|REFERENCES|BEGIN|COMMIT|ROLLBACK|CREATE INDEX|UNIQU
 rg -n 'SELECT \*' --glob '*.sql'
 ```
 
-Do not claim an unbounded query merely because a SQL line lacks `LIMIT`; inspect the full query,
-caller constraints, cursor/pagination strategy, and dataset bounds.
+Inspect the full query, caller constraints, pagination and dataset bounds before treating a missing
+`LIMIT` as a problem.

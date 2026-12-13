@@ -15,6 +15,25 @@ A cross-agent collection of production-focused code quality, runtime QA, and aud
 
 > `declutter` replaces the retired `slop-remover`, `dead-code-removal`, and `complexity-audit` skills, consolidating them into a single hunt → verify → propose → execute pipeline.
 
+## Choosing and evaluating the auditors
+
+Use `feature-gap-auditor` to verify one promised outcome, even across several services. Use `production-gap-auditor` for release decisions across journeys or shared controls. Both default to read-only review. Name the skill or its installed `SKILL.md` path if your client truncates its catalog.
+
+The npm installer uses the bundled files. To rebuild the checked-in archives and check installs, scanner behavior and evaluation scoring, run `npm run package:skills` and `npm test`. Use your project's isolated scratch directory for `TMPDIR`.
+
+The following optional comparisons use a signed-in Codex CLI and consume model usage. Run from a trusted checkout with a local Git baseline containing both skills. The default is GPT-6.3 Astra at medium reasoning effort.
+
+```sh
+npm run eval:auditors -- --baseline a8dd0f6 --repeat 2
+npm run eval:auditors -- --baseline a8dd0f6 --repair
+```
+
+The first command compares supplied evidence with no skill, the baseline and the working tree. It hides labels, varies case order between trials and scores verdicts and evidence claims. It separately tests routing from descriptions. This measures classification only. Review prose assertions manually and verify discovery in the target client.
+
+The second command allows workspace writes in a fresh temporary Python fixture for each variant. It checks the original failure and successful rerun in command events, a changed implementation, an intact check and a new test file. Inspect test quality separately.
+
+Each JSON line reports a trial's scores, elapsed seconds, tool and file-change events, and CLI token usage. Errors pair expected and observed labels. The command fails on revised-skill errors or a failed revised repair check. Compare accuracy and proof limits before interpreting cost or speed.
+
 ## Installation
 
 These skills are plain `SKILL.md` files with YAML frontmatter — they work with any agent framework that supports skills (Claude Code, Gemini CLI, Codex, Cursor, Copilot CLI, etc.).

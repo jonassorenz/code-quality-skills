@@ -7,10 +7,16 @@
   },
   "files": [
     "bin",
-    "README.md"
+    "README.md",
+    "*-skill*/SKILL.md",
+    "*-skill*/README.md",
+    "*-skill*/agents/openai.yaml",
+    "*-skill*/references/*.md",
+    "*-skill*/scripts/*.py"
   ],
   "scripts": {
     "package:skills": "python3 scripts/package_skills.py",
+    "eval:auditors": "python3 scripts/eval_auditors.py",
     "test": "python3 -m unittest discover -s tests -p 'test_*.py'"
   },
   "engines": {

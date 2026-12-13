@@ -1,120 +1,33 @@
-# Evidence, Findings, and Repair
+# Evidence, findings and repairs
 
-Use this contract to prevent pattern matches, source inspection, local fixes, and release proof from
-being blurred together.
+## Attribute proof to a claim
 
-## Contents
+Record the claim, revision or build, environment, relevant account state, observation and artifact. Distinguish supplied evidence from checks you performed. Verify provenance and freshness. A stale receipt can establish historical behavior only. If sources disagree, align versions, flags, fixtures and conditions before choosing a conclusion. Retain unresolved contradictions.
 
-1. Evidence levels
-2. Severity, confidence, and evidence
-3. Finding lifecycle
-4. Audit-and-repair authorization
-5. Required finding record
+| Level | What the evidence establishes |
+| --- | --- |
+| E0 signal | A pattern, incomplete trace or hypothesis. Keep it outside confirmed findings. |
+| E1 traced | A complete reachable source or configuration path supports or contradicts a stated invariant. Explain what follows from that path. |
+| E2 reproduced | A focused test, harness or isolated invocation exercises the case. Identify mocks and bypassed layers. |
+| E3 runtime | A controlled app, service or worker exhibits the behavior. Identify the actual runtime and observed state. |
+| E4 external | Evidence from a specific external boundary. Label each separately, for example E4 device, E4 provider, E4 signed artifact, E4 deployment or E4 release. |
 
-## Evidence levels
+Record independent outcomes even at the same level. A signed build does not prove deployment. A provider acceptance receipt does not prove delivery. Use E2 only for an executed focused check, even when full app execution is blocked. Only claim UI, lifecycle or delivery behavior actually observed at the appropriate boundary.
 
-| Level | Meaning | Acceptable evidence |
-|---|---|---|
-| `E0 signal` | Suspicious pattern only | Search/scanner hit, name-based suspicion, incomplete trace |
-| `E1 traced` | Failure path or violated invariant is proven in source/configuration | Complete caller-to-impact trace, schema/policy/configuration proof |
-| `E2 reproduced` | Failure is exercised deterministically below the full UI runtime | Focused failing test, API request, harness, job invocation, migration rehearsal |
-| `E3 runtime-proven` | Failure or success is observed in the actual controlled product runtime | Browser, simulator, app, service, or worker run with captured artifacts |
-| `E4 external-proven` | Behavior is proven across a real external boundary | Deployed environment, real provider, physical device, signed/release artifact |
+## Verify and classify
 
-Apply these rules:
+Confirm a breach only with a reachable trace or reproducible observation at E1 or higher. A demonstrated symptom can be confirmed while its cause remains unknown. Identify the affected path and distinguish observed results from a proposed reproduction. Discard refuted leads or explain relevant counterevidence.
 
-- Never report `E0` as a confirmed finding. Discard it or place it in a clearly separated
-  investigation backlog.
-- Allow direct security, policy, or data-integrity violations to be confirmed at `E1` when the
-  violated invariant and reachability are explicit. Do not claim exploitability or runtime impact
-  that still depends on unverified state.
-- Do not call UI behavior, notification delivery, provider state, native permissions, or lifecycle
-  behavior runtime-proven below `E3`.
-- Do not infer `E4` from mocks, local builds, or controlled test environments.
+Severity reflects impact. Critical covers material data loss, privacy or security exposure, harmful outcomes, irreversible corruption or loss of a core journey. High covers common wrong, stale, inaccessible or unrecoverable outcomes. Medium covers meaningful edge failures. Low covers minor degradation. State reach or uncertainty. Unknown centrality alone cannot justify Critical.
 
-## Keep severity, confidence, and evidence separate
+Confidence reflects certainty. Use high for an unambiguous complete trace or consistent reproductions, medium for limited observations, and low for ambiguous leads. For Critical and High, independently check the path and try to overturn it with a plausible guard, alternative caller, recovery route or contrary observation. State the result, missing proof and a regression check with a decisive expected outcome.
 
-Severity describes impact:
+## Authorized repair
 
-- **Critical**: data loss, security/privacy exposure, harmful output, irreversible corruption, or a
-  core product journey/value proposition completely failing for reachable users.
-- **High**: a common journey produces wrong, stale, inaccessible, or unrecoverable behavior.
-- **Medium**: a realistic edge condition fails or degrades with a recovery path.
-- **Low**: limited latent risk, weak diagnostics, or minor usability degradation.
+Preserve the failing scenario and confirm it before editing. Add the smallest useful failing regression test or executable scenario. Fix the shared cause within scope. Check affected callers, error paths, neighboring scenarios and required project gates. Repeat the original reproduction against the changed revision. Record before and after results, even when a check is blocked. Keep external actions within explicit authorization.
 
-Confidence describes certainty:
+Track each ID as candidate, confirmed, refuted, repair in progress, partially addressed, blocked, fixed locally, runtime-verified locally, deployed unverified, deployed verified or explicitly accepted risk. Keep open regressions and blocked retests visible. A commit alone cannot close a runtime failure.
 
-- **High**: repeatedly reproduced or supported by an unambiguous complete trace with no
-  contradictory evidence.
-- **Medium**: strong trace or one clear reproduction, but one material boundary remains untested.
-- **Low**: incomplete trace or ambiguous observation. Investigate further before treating it as a
-  release blocker.
+## Resume longer audits
 
-Evidence level describes where proof stops. Never increase confidence merely because severity would
-be high if the candidate were true.
-
-Do not infer business criticality merely because the user selected a feature for audit. When the
-feature's product centrality or reach is unknown, use High at most unless data loss, security,
-privacy, harmful output, or irreversible impact independently justifies Critical.
-
-Every Critical and High finding must:
-
-- Be at least `E1`.
-- Have its complete path re-read by the primary auditor.
-- State any missing `E2-E4` proof.
-- Include a deterministic regression oracle.
-
-## Finding lifecycle
-
-Use precise states:
-
-- `candidate`
-- `confirmed`
-- `repair in progress`
-- `fixed locally`
-- `runtime-verified locally`
-- `deployed unverified`
-- `deployed verified`
-- `partially addressed`
-- `blocked`
-- `refuted`
-- `accepted risk`
-
-Do not use `fixed` without a proof boundary. A committed change is not deployed; a deployed change
-is not automatically provider-, device-, or release-verified.
-
-## Audit-and-repair authorization
-
-Treat an audit request as read-only. Enter repair only when the user explicitly asks to fix,
-implement, resolve, remediate, or get confirmed findings sorted.
-
-For each authorized repair:
-
-1. Preserve the failing input, state, command, or scenario.
-2. Add the narrowest useful automated regression oracle.
-3. Implement the smallest fix that restores the feature contract.
-4. Verify the expected failure path, not just the happy path.
-5. Run checks proportional to the blast radius.
-6. Rerun the original reproduction.
-7. Record the exact resulting proof boundary.
-
-Do not bundle unrelated cleanup with the repair. Do not deploy, alter providers, mutate live data,
-send communications, process payments, or perform destructive actions unless separately
-authorized.
-
-## Required finding record
-
-Record:
-
-- Stable finding ID and concise title.
-- Status, severity, confidence, and evidence level.
-- Affected promise and user intent.
-- Exact locations and complete execution path.
-- Expected and actual behavior.
-- Reachability, frequency, and affected users.
-- Root cause.
-- Deterministic reproduction and regression oracle.
-- Evidence artifacts.
-- Smallest production-safe repair.
-- Verification performed and missing.
-- Local, runtime, deployed, provider/device, and release states.
+Keep a compact checkpoint in working context or an already authorized report. Include scope, permissions, source and build identities, covered scenarios, stable IDs, artifact locations, unresolved contradictions, blockers and next decisive check. On resume, recheck identities and permissions. Revisit affected evidence when code, data or environment changed. Preserve prior history without recreating live side effects.

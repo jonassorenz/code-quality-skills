@@ -1,6 +1,6 @@
 ---
 name: whats-wrong
-description: Deep-diagnoses one subsystem such as auth, payments, notifications, search, or onboarding. Use for "what's wrong with X", diagnose X, deep dive into X, audit X specifically, or X feels broken. Focused counterpart to production-gap-auditor.
+description: Diagnose unexplained symptoms in a subsystem such as login, payments or search. Use when the cause or failing workflow is unclear.
 ---
 
 # What's Wrong

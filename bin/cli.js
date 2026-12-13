@@ -9,10 +9,6 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const https = require('https');
-
-const REPO = 'jonassorenz/code-quality-skills';
-const BRANCH = 'main';
 
 // canonical skill name -> repo subdirectory
 const SKILLS = {
@@ -36,11 +32,13 @@ const EXTRA_FILES = {
     'agents/openai.yaml',
     'references/domain-contracts.md',
     'references/evidence-and-repair.md',
+    'references/investigation-workflow.md',
     'references/runtime-verification.md',
   ],
   'production-gap-auditor': [
     'agents/openai.yaml',
     'references/evidence-and-repair.md',
+    'references/investigation-workflow.md',
     'references/patterns-by-language.md',
     'references/platform-risk-checklists.md',
     'references/runtime-verification.md',
@@ -68,33 +66,6 @@ function expand(p) {
   return p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : path.resolve(p);
 }
 
-function fetchText(url, redirects = 5) {
-  return new Promise((resolve, reject) => {
-    https
-      .get(url, { headers: { 'User-Agent': 'code-quality-skills-cli' } }, (res) => {
-        if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location && redirects > 0) {
-          res.resume();
-          return fetchText(res.headers.location, redirects - 1).then(resolve, reject);
-        }
-        if (res.statusCode !== 200) {
-          res.resume();
-          return reject(new Error(`HTTP ${res.statusCode} for ${url}`));
-        }
-        let data = '';
-        res.setEncoding('utf8');
-        res.on('data', (c) => (data += c));
-        res.on('end', () => resolve(data));
-      })
-      .on('error', reject);
-  });
-}
-
-async function readRepoText(dir, file) {
-  const localPath = path.join(__dirname, '..', dir, file);
-  if (fs.existsSync(localPath)) return fs.readFileSync(localPath, 'utf8');
-  return fetchText(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${dir}/${file}`);
-}
-
 function usage() {
   const skills = Object.keys(SKILLS).join(', ');
   const aliases = Object.entries(ALIASES).map(([from, to]) => `${from} -> ${to}`).join(', ');
@@ -119,7 +90,7 @@ Examples:
 `);
 }
 
-async function installOne(skillName, agent, scope) {
+function installOne(skillName, agent, scope) {
   skillName = ALIASES[skillName] || skillName;
   const dir = SKILLS[skillName];
   if (!dir) throw new Error(`Unknown skill '${skillName}'. Run 'list' to see options.`);
@@ -129,31 +100,23 @@ async function installOne(skillName, agent, scope) {
   if (!base) throw new Error(`Unknown scope '${scope}'. Use 'user' or 'project'.`);
 
   const targetDir = path.join(expand(base), skillName);
-  fs.mkdirSync(targetDir, { recursive: true });
-
-  const skillMd = await readRepoText(dir, 'SKILL.md');
-  fs.writeFileSync(path.join(targetDir, 'SKILL.md'), skillMd);
-
-  for (const file of EXTRA_FILES[skillName] || []) {
-    const content = await readRepoText(dir, file);
+  const sourceDir = path.join(__dirname, '..', dir);
+  const files = [...(EXTRA_FILES[skillName] || []), 'SKILL.md'];
+  if (!RUNTIME_ONLY_SKILLS.has(skillName) && fs.existsSync(path.join(sourceDir, 'README.md'))) {
+    files.push('README.md');
+  }
+  // Check the entire bundled skill before overwriting an existing installation.
+  const bundled = files.map(file => [file, fs.readFileSync(path.join(sourceDir, file))]);
+  for (const [file, content] of bundled) {
     const targetFile = path.join(targetDir, file);
     fs.mkdirSync(path.dirname(targetFile), { recursive: true });
     fs.writeFileSync(targetFile, content);
     if (file.startsWith('scripts/')) fs.chmodSync(targetFile, 0o755);
   }
 
-  const legacyReadme = path.join(targetDir, 'README.md');
   if (RUNTIME_ONLY_SKILLS.has(skillName)) {
-    // These packages keep all runtime guidance in SKILL.md and referenced resources.
+    const legacyReadme = path.join(targetDir, 'README.md');
     if (fs.existsSync(legacyReadme)) fs.rmSync(legacyReadme);
-  } else {
-    // Preserve existing installer behavior for unrelated skills.
-    try {
-      const readme = await readRepoText(dir, 'README.md');
-      fs.writeFileSync(legacyReadme, readme);
-    } catch {
-      // Skills without READMEs are fine.
-    }
   }
 
   console.log(`✓ Installed ${skillName} → ${targetDir}`);
@@ -180,7 +143,7 @@ function parseFlags(argv) {
   return { flags, positional };
 }
 
-async function main() {
+function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { flags, positional } = parseFlags(rest);
   const agent = flags.agent || 'claude';
@@ -206,12 +169,12 @@ async function main() {
       console.error('Missing skill name. Try: list');
       process.exit(1);
     }
-    await installOne(skill, agent, scope);
+    installOne(skill, agent, scope);
     return;
   }
   if (cmd === 'install-all') {
     for (const s of Object.keys(SKILLS)) {
-      await installOne(s, agent, scope);
+      installOne(s, agent, scope);
     }
     return;
   }
@@ -220,7 +183,9 @@ async function main() {
   process.exit(1);
 }
 
-main().catch((err) => {
+try {
+  main();
+} catch (err) {
   console.error(`error: ${err.message}`);
   process.exit(1);
-});
+}
