@@ -1,6 +1,6 @@
 ---
 name: feature-gap-auditor
-description: "Audit whether one feature, calculation or workflow delivers its promised outcome, even across services. Use for readiness of that specific capability."
+description: "Audit whether one feature, calculation or workflow delivers its promised outcome, even across services. Use for that capability's readiness. Route formal build signoff to release-candidate-verifier."
 ---
 
 # Feature Gap Auditor

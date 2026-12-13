@@ -1,6 +1,6 @@
 ---
 name: production-gap-auditor
-description: "Assess product-wide production readiness or release risk across independent journeys and shared operational controls. Use feature-gap-auditor for one workflow."
+description: "Discover product-wide readiness gaps and release risks across journeys or shared controls. Use feature-gap-auditor for one workflow and release-candidate-verifier for a specific build's release gates."
 ---
 
 # Production Gap Auditor

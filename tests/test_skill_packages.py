@@ -12,6 +12,7 @@ SKILLS = {
     "bug-hunter": REPO_ROOT / "bug-hunter-skill",
     "feature-gap-auditor": REPO_ROOT / "feature-gap-auditor-skill",
     "production-gap-auditor": REPO_ROOT / "production-gap-auditor-skill",
+    "release-candidate-verifier": REPO_ROOT / "release-candidate-verifier-skill",
     "whats-wrong": REPO_ROOT / "whats-wrong-skills",
 }
 INCLUDED_ROOTS = {"SKILL.md", "agents", "references", "scripts"}
@@ -45,7 +46,7 @@ class SkillPackageTests(unittest.TestCase):
                         self.assertTrue((package.getinfo(name).external_attr >> 16) & 0o111)
 
     def test_auditor_reference_links_resolve_within_each_package(self) -> None:
-        for skill in ("feature-gap-auditor", "production-gap-auditor"):
+        for skill in ("feature-gap-auditor", "production-gap-auditor", "release-candidate-verifier"):
             with ZipFile(SKILLS[skill] / f"{skill}.skill") as package:
                 for name in package.namelist():
                     if not name.endswith(".md"):

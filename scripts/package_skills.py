@@ -12,6 +12,7 @@ SKILLS = {
     "bug-hunter": REPO_ROOT / "bug-hunter-skill",
     "feature-gap-auditor": REPO_ROOT / "feature-gap-auditor-skill",
     "production-gap-auditor": REPO_ROOT / "production-gap-auditor-skill",
+    "release-candidate-verifier": REPO_ROOT / "release-candidate-verifier-skill",
     "whats-wrong": REPO_ROOT / "whats-wrong-skills",
 }
 INCLUDED_ROOTS = {"SKILL.md", "agents", "references", "scripts"}

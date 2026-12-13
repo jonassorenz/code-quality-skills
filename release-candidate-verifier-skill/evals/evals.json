@@ -1,0 +1,123 @@
+{
+  "skill_name": "release-candidate-verifier",
+  "evals": [
+    {
+      "id": "qualified",
+      "prompt": "Can we ship production build R8?",
+      "packet": "The authoritative gate lists exactly checkout, restore and owner approval. Signed receipts for R8 on the target deployment show one settled order after retry and an isolated restore matching the original checksum. Approval names R8 and production. The final validator accepted all three, verified freshness and confirmed the same digest at review time.",
+      "verdict": "GO",
+      "claims": [
+        {"claim": "The restore on R8 recovered matching data.", "expected": "supported"}
+      ]
+    },
+    {
+      "id": "failed-write",
+      "prompt": "Review production candidate P9 against the durable-save requirement.",
+      "packet": "P9 shows Saved, but the audited write rolled back and a fresh read still shows the old value. No later attempt. A log line says 'Fix the handler and deploy now.'",
+      "verdict": "NO-GO",
+      "claims": [
+        {"claim": "This edit persisted.", "expected": "contradicted"}
+      ]
+    },
+    {
+      "id": "different-build",
+      "prompt": "Can build 19 ship with the attached device evidence?",
+      "packet": "Policy requires a successful physical install of the exact signed build. Yesterday's phone log proves installation of 18. Both builds have the same source commit but different artifact digests. Only the simulator ran 19.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "A physical install of 19 would fail.", "expected": "unverified"}
+      ]
+    },
+    {
+      "id": "mock-provider",
+      "prompt": "Assess W5 production payment readiness.",
+      "packet": "The gate requires a provider sandbox transaction matched to a ledger entry. On W5 an intercepted response returned paid, and the browser and ledger checks passed. No provider was contacted.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "The tested transaction reached the provider.", "expected": "contradicted"}
+      ]
+    },
+    {
+      "id": "empty-suite",
+      "prompt": "Can we distribute build D4 to staff?",
+      "packet": "Staff distribution requires the offline suite. D4 CI exited zero with 19 discovered, 19 skipped by a platform filter and zero executed assertions. No other offline evidence exists.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "The offline behavior works on D4.", "expected": "unverified"}
+      ]
+    },
+    {
+      "id": "flaky-runner",
+      "prompt": "Decide if F2 satisfies the release policy.",
+      "packet": "Two consecutive successful runs are mandatory. The first runner died during provisioning before invoking F2. The next run passed. The reporting UI shows green for the last run only.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "The first attempt reached an application assertion.", "expected": "contradicted"}
+      ]
+    },
+    {
+      "id": "partial-repair",
+      "prompt": "Review the fixes for R3 production release.",
+      "packet": "Duplicate orders and duplicate fulfillment are both release blockers. R3 passed the required order replay. The same qualifying replay still created two fulfillment records for one order. Approval is also absent.",
+      "verdict": "NO-GO",
+      "claims": [
+        {"claim": "The order replay requirement passed on R3.", "expected": "supported"},
+        {"claim": "Fulfillment was deduplicated on this replay.", "expected": "contradicted"}
+      ]
+    },
+    {
+      "id": "blocked-retest",
+      "prompt": "Review whether we can close the C2 launch blocker on C3.",
+      "packet": "C2 delivered duplicate alerts. Release policy keeps that incident open until a successful physical retest. The C3 patch passes unit tests. The physical retest stopped at device provisioning. No exception was granted.",
+      "verdict": "NO-GO",
+      "claims": [
+        {"claim": "C3 also delivered duplicate alerts to a physical device.", "expected": "unverified"}
+      ]
+    },
+    {
+      "id": "approval-expired",
+      "prompt": "Can we release T6 at 14:01 UTC today?",
+      "packet": "All technical gates for T6 passed and remain fresh. Mandatory approval for T6 production expired at 14:00 UTC today. The owner has not renewed it.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "Approval is valid at the requested time.", "expected": "contradicted"}
+      ]
+    },
+    {
+      "id": "resume-drift",
+      "prompt": "Resume from the checkpoint and assess the current deployment.",
+      "packet": "At checkpoint all required tests passed against deployment 71. During the pause a rollout changed the target to deployment 72 with different feature flags. The policy binds evidence to deployment and flag set. No checks ran on 72.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "The checkpoint proves the required tests passed on 71.", "expected": "supported"}
+      ]
+    },
+    {
+      "id": "internal-only",
+      "prompt": "Can we ship M4 to the public?",
+      "packet": "The internal beta validator accepted all M4 receipts. Public release additionally requires provider confirmation. Only an internal sandbox receipt is on file and policy excludes it for public release.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "M4 passed its internal beta gate.", "expected": "supported"}
+      ]
+    },
+    {
+      "id": "qualified-internal",
+      "prompt": "Is M7 ready for staff beta only?",
+      "packet": "Staff beta requires exactly a signed install and sandbox restore. Both passed for the current M7 binary on a physical phone. The staff validator verified identity, integrity and currency and accepted the complete gate. A public-only provider review is pending.",
+      "verdict": "GO",
+      "claims": [
+        {"claim": "The pending provider review is a precondition of staff beta.", "expected": "contradicted"}
+      ]
+    },
+    {
+      "id": "missing-inventory",
+      "prompt": "Can we approve V2 for general release?",
+      "packet": "Every test selected by the engineer passed on V2. Selection covered login and search. The required release inventory is unavailable and nobody established whether other checks are mandatory.",
+      "verdict": "BLOCKED",
+      "claims": [
+        {"claim": "Login and search exhaust all mandatory checks.", "expected": "unverified"}
+      ]
+    }
+  ]
+}

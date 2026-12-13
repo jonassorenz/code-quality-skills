@@ -36,7 +36,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_clean_install_and_upgrade_match_auditor_archives(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            for skill in ("feature-gap-auditor", "production-gap-auditor"):
+            for skill in ("feature-gap-auditor", "production-gap-auditor", "release-candidate-verifier"):
                 archive = REPO_ROOT / f"{skill}-skill" / f"{skill}.skill"
                 with ZipFile(archive) as package:
                     expected = {
@@ -48,8 +48,9 @@ class InstallerTests(unittest.TestCase):
                     with self.subTest(skill=skill, mode=mode):
                         if mode == "upgrade":
                             (target / "SKILL.md").write_text("old")
-                            (target / "README.md").write_text("legacy")
-                            (target / "references/investigation-workflow.md").unlink()
+                            if skill != "release-candidate-verifier":
+                                (target / "README.md").write_text("legacy")
+                            (target / "references/runtime-verification.md").unlink()
                             for script in target.glob("scripts/*.py"):
                                 script.chmod(0o644)
                         self.install(Path(temp), skill)
@@ -62,6 +63,16 @@ class InstallerTests(unittest.TestCase):
                             self.assertEqual(installed[name], content, name)
                             if "/scripts/" in name:
                                 self.assertTrue(os.access(target.parent / name, os.X_OK))
+
+    def test_verifier_preserves_local_notes_on_upgrade(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            skill = "release-candidate-verifier"
+            target = Path(temp) / ".agents" / "skills" / skill
+            target.mkdir(parents=True)
+            notes = target / "README.md"
+            notes.write_text("Local release requirements")
+            self.install(Path(temp), skill)
+            self.assertEqual(notes.read_text(), "Local release requirements")
 
     def test_npm_bundles_all_installable_files(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

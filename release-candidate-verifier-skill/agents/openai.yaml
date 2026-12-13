@@ -1,0 +1,4 @@
+interface:
+  display_name: "Release Candidate Verifier"
+  short_description: "Verify a build against its required release gates"
+  default_prompt: "Use $release-candidate-verifier to review this build’s release evidence and recommend whether it can ship to production."

@@ -17,6 +17,7 @@ const SKILLS = {
   'feature-gap-auditor': 'feature-gap-auditor-skill',
   'compliance-audit': 'compliance-audit-skill',
   'production-gap-auditor': 'production-gap-auditor-skill',
+  'release-candidate-verifier': 'release-candidate-verifier-skill',
   'whats-wrong': 'whats-wrong-skills',
 };
 
@@ -43,6 +44,11 @@ const EXTRA_FILES = {
     'references/platform-risk-checklists.md',
     'references/runtime-verification.md',
     'scripts/scan_candidates.py',
+  ],
+  'release-candidate-verifier': [
+    'agents/openai.yaml',
+    'references/runtime-verification.md',
+    'references/sample-report.md',
   ],
   'declutter': ['references/hunt-playbooks.md'],
 };
